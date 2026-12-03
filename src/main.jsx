@@ -19,7 +19,7 @@ const ClientPage = lazy(() => import('./pages/ClientPage.jsx'));
 const WaiterPage = lazy(() => import('./pages/WaiterPage.jsx'));
 const BookingPage = lazy(() => import('./pages/BookingPage.jsx'));
 const CatalogPage = lazy(() => import('./pages/CatalogPage.jsx'));
-const DemoPage = lazy(() => import('./pages/DemoPage.jsx'));
+const DemoPage = import.meta.env.DEV ? lazy(() => import('./pages/DemoPage.jsx')) : Home;
 const pages = {
   home: Home,
   orders: OrdersPage,

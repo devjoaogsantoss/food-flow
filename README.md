@@ -4,7 +4,7 @@ Reservas, recepção, pedidos e cozinha integrados por API Express e SQLite comp
 
 [Resumo da entrega e créditos de Manasses, Matheus, Henrique, Vinicius, Israel e Dudu](docs/resumo-integracao-reservas.md).
 
-Food Flow é o projeto acadêmico da AV2 de Coding, uma soluão Whitelabel multitenant focado em atender restaurantes. Criamos um case com o restaurante fictício Santo Garfo: uma semana de atendimento de terça a sábado, com reserva, pedido, cozinha e fechamento no mesmo sistema.
+Food Flow é o projeto acadêmico da AV2 de Coding para simular o atendimento do restaurante fictício Santo Garfo. O cliente reserva e pede pelo site. A equipe acompanha chegada, preparo, entrega, fechamento e liberação da mesa. Os pagamentos são simulados.
 
 O repositório contém aplicação React/Vite, API Express autenticada, banco SQLite e testes automatizados. A redução de carga e tempo ainda são hipóteses a validar. Consulte a [lista única de pendências atuais](docs/pendencias-atuais.md).
 
@@ -26,9 +26,34 @@ Produção: configuração Docker/Compose, HTTPS, volume SQLite, contas iniciais
 
 ## Execução e integração local
 
-Use Node 22.19+, `npm.cmd ci`, `npm.cmd run db:setup` e `npm.cmd run dev` no PowerShell. Esse comando inicia API e interface juntas. Cliente: `/` e `/minha-reserva`, com código e senha. Equipe: `/equipe`, com matrícula e senha; credenciais iniciais em `data/initial-access.txt`. Testes: `npm.cmd test`; build: `npm.cmd run build`. O modo antigo de navegador é explícito: `npm.cmd run dev:local`.
+Use Node 22.19+ e execute no PowerShell do computador que vai hospedar a demonstração:
 
-O modo padrão conecta reservas, recepção, pedidos e cozinha pela API autenticada e SQLite compartilhado. `dev:local` mantém a demonstração explícita no navegador. O [registro da integração de Matheus](docs/integracao-matheus.md) preserva o histórico da primeira integração.
+```powershell
+npm.cmd ci
+npm.cmd run db:setup
+npm.cmd run dev
+```
+
+Abra o endereço de rede exibido pelo Vite nos dois PCs. No PC do cliente, use `/cliente/reservar` e acompanhe em `/cliente/visita` com o código recebido. No PC da equipe, prepare três abas: `/admin/recepcao`, `/admin/salao` e `/admin/cozinha`. As matrículas e senhas iniciais da equipe ficam em `data/initial-access.txt`.
+
+### Roteiro da apresentação
+
+1. Crie uma reserva fictícia para duas pessoas e simule a aprovação do crédito de R$ 50. Use a mesma data na recepção.
+2. Registre a chegada na recepção, defina a mesa e confirme a acomodação no salão.
+3. No cliente, peça um Frango Piccata de R$ 89,90. Na cozinha, inicie o preparo e marque o pedido como pronto. No salão, confirme a entrega.
+4. No cliente, abra a conta, confira o crédito e simule o Pix. Registre a saída na recepção e confirme a limpeza no salão. A mesa deve aparecer como **Pronta** na recepção.
+
+Validação local: `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build` e `npm.cmd run test:browser`. O modo `dev:local` mantém os dados no navegador e deve ser usado somente para demonstrações isoladas.
+
+### Capturas da demonstração
+
+**Cliente** · acompanhamento da visita
+
+![Tela do cliente acompanhando a visita](docs/capturas/cliente.png)
+
+**Equipe** · mapa de mesas na recepção
+
+![Tela administrativa com o mapa de mesas](docs/capturas/recepcao.png)
 
 O [cardápio e roteiro dos dois caminhos](docs/cardapio-e-pedidos.md) descreve a planilha integrada, preços, estacionamento e matrículas de teste. Para atualizar o catálogo a partir de `src/data/cardapio.csv`, execute `node scripts/import-menu.mjs`.
 

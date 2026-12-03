@@ -21,9 +21,9 @@ Abra o MESMO endereço de rede mostrado pelo Vite em todos os dispositivos, na m
 
 ## Uso
 
-1. Cliente cria reserva e define senha com 10–128 caracteres. Pagamento da reserva continua simulado.
-2. Em outro dispositivo, consulta com código e senha em `/minha-reserva`.
-3. Equipe entra em `/equipe` com matrícula e senha. Recepção acomoda; garçom envia pedidos; cozinha marca pronto; garçom confirma entrega.
+1. Cliente cria a reserva em `/cliente/reservar` com pagamento simulado e recebe um código.
+2. Em outro dispositivo, abre `/cliente/visita` e informa o código completo. O cadastro de cliente é opcional e serve para manter um histórico.
+3. Equipe entra com matrícula e senha nas abas `/admin/recepcao`, `/admin/salao` e `/admin/cozinha`. Recepção registra a chegada e define mesa. Salão confirma a acomodação. Cozinha recebe o pedido e marca pronto. Salão confirma entrega e limpeza.
 4. Nenhum dado de reserva/comanda é gravado no `food-flow-state-v1` do navegador no modo padrão. O navegador mantém apenas sessões e a referência da última reserva.
 
 Tokens da equipe ficam em `sessionStorage` por aba; tokens de cliente são associados ao código da reserva no `localStorage`. O servidor guarda somente hashes de tokens, valida perfil e vínculo e expira sessões em 12 horas. Senhas usam scrypt com salt. Logout da equipe revoga o token no servidor. Dez falhas de login por identificação/IP bloqueiam novas tentativas por 15 minutos.
@@ -62,8 +62,8 @@ Dados antigos do localStorage são preservados e NÃO importados automaticamente
 
 - `npm test`: inclui HTTP real, persistência após reinício, perfis, revogação, duas instâncias disputando última vaga, idempotência e rollback.
 - `npm run test:browser`: cria banco temporário e cinco contextos Chrome isolados; reserva pela interface, acompanha recepção → garçom → cozinha, entrega e autenticação do cliente em outro contexto. Confere ausência de banco local e layouts de 390/1024/1440 pixels.
-- `node scripts/verify-browser.mjs`: preserva a verificação do modo local explícito.
-- A CI executa ambos os roteiros e build. Revisão humana não é presumida.
+- O roteiro de navegador usa o Chrome instalado. Para indicar outro executável Chromium, defina `CHROME_PATH`.
+- A CI executa lint, testes, build e o roteiro de navegador.
 
 Referências técnicas: [Express 5](https://expressjs.com/en/5x/api/) e [SQLite no Node 22.19](https://nodejs.org/download/release/v22.19.0/docs/api/sqlite.html).
 

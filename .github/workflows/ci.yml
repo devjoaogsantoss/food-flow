@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - uses: actions/upload-artifact@v4
@@ -37,5 +38,4 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node scripts/verify-browser.mjs
-      - run: node scripts/verify-server-browser.mjs
+      - run: npm run test:browser

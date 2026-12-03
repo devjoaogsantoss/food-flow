@@ -8,9 +8,9 @@ import { join, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { localDateString } from '../src/lib/reservations.js';
 
-async function startProduction(filename) {
+async function startProduction(filename, environment = {}) {
   const child = spawn(process.execPath, [resolve('server/production.js')], {
-    cwd: dirname(filename), env: { ...process.env, FOOD_FLOW_DB: filename, HOST: '127.0.0.1', PORT: '0', FOOD_FLOW_TRUST_PROXY: '0' },
+    cwd: dirname(filename), env: { ...process.env, FOOD_FLOW_DB: filename, HOST: '127.0.0.1', PORT: '0', FOOD_FLOW_TRUST_PROXY: '0', ...environment },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '', errors = '';
@@ -53,6 +53,30 @@ test('entrada de produção exige caminho absoluto e configuração válida ante
   }
 });
 
+test('banco novo recria contas de demonstração com as senhas configuradas', async t => {
+  const environment = {
+    FOOD_FLOW_PASSWORD_RECEPCAO: 'test-password-reception',
+    FOOD_FLOW_PASSWORD_GARCOM: 'test-password-waiter',
+    FOOD_FLOW_PASSWORD_COZINHA: 'test-password-kitchen',
+  };
+  for (let index = 0; index < 2; index++) {
+    const folder = await productionFolder();
+    const instance = await startProduction(join(folder, 'food-flow.sqlite'), environment);
+    t.after(() => instance.stop());
+    const response = await fetch(instance.base + '/api/auth/staff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ registration: '15152018', password: environment.FOOD_FLOW_PASSWORD_RECEPCAO }),
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).role, 'recepcao');
+    await assert.rejects(readFile(join(folder, 'initial-access.txt')), { code: 'ENOENT' });
+    assert.equal(instance.output.includes(environment.FOOD_FLOW_PASSWORD_RECEPCAO), false);
+    await instance.stop();
+  }
+});
+
 test('produção serve assets e API, inicializa contas uma vez e preserva reserva após reiniciar', async t => {
   const folder = await productionFolder();
   const filename = join(folder, 'food-flow.sqlite');
@@ -60,6 +84,7 @@ test('produção serve assets e API, inicializa contas uma vez e preserva reserv
   t.after(() => processInstance.stop());
   const request = (path, options = {}) => fetch(processInstance.base + path, { ...options, signal: AbortSignal.timeout(10_000) });
   assert.equal((await request('/api/health')).status, 200);
+  assert.equal((await request('/api/testing/reservations')).status, 404);
   const page = await request('/minha-reserva');
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
