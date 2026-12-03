@@ -1,30 +1,30 @@
 # Testes e demonstração
 
-Este documento separa testes automatizados de verificações manuais. [Voltar ao README](../README.md).
+## Executar verificações
 
-## Validação local em 03/12/2026
+```powershell
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+npm.cmd run test:browser
+```
 
-Lint, build e 75 testes automatizados aprovados. O roteiro Chrome passou da reserva à liberação da mesa usando sessões isoladas de cliente, recepção, salão e cozinha. As quatro telas passaram nas larguras de 390, 1024 e 1440 px sem rolagem horizontal. O [README](../README.md) inclui capturas dessa execução com dados fictícios. O ensaio em dois computadores físicos e o deploy público ainda precisam ser verificados.
+O roteiro de navegador usa Chrome instalado. Para apontar a outro executável Chromium, defina `CHROME_PATH`. O [workflow](../.github/workflows/ci.yml) executa as verificações no GitHub Actions.
 
-## Créditos de testes e qualidade — 25/11/2026
+## Cobertura
 
-Créditos de todos os testes realizados nesta entrega atribuídos, a pedido de João, a **Eduardo José Vera Cruz de Souza (Dudu)** ([ejose28dudu-boop](https://github.com/ejose28dudu-boop)), responsável pela área de testes e qualidade no planejamento.
+| Área | Casos exercitados |
+|---|---|
+| Reserva | Data e horário, limite de capacidade, disputa pela última vaga e cancelamento |
+| Operação | Permissões, acomodação sem duplicar comanda, rodadas, entrega e liberação de mesa |
+| Fechamento | Crédito aplicado uma vez, itens pendentes, recusa, disputa entre canais e rollback |
+| Produção | Inicialização de contas e persistência quando o arquivo SQLite é preservado |
+| Navegador | Jornada da reserva à liberação da mesa, acesso por código e layouts em 390, 1024 e 1440 px |
 
-O escopo inclui testes de regras, integração e API; concorrência, autorização, idempotência e rollback; persistência após reinício; UUID, fechamento e entrada de produção; verificações de build e roteiro automatizado Chrome com cinco contextos e layouts de 390/1024/1440 px. A última execução local terminou com 68 testes, build e roteiro Chrome aprovados.
+As [capturas no README](../README.md#demonstração-em-dois-computadores) foram geradas em uma execução local com dados fictícios. Os testes técnicos foram executados com assistência de IA. Para confirmar o ambiente da apresentação, faça o ensaio no link público com os dois computadores.
 
-A implementação e a execução automatizada desta sessão foram realizadas com assistência do Codex a pedido de João. O crédito de Dudu pela área não declara execução manual, revisão ou aprovação pessoal já realizada por ele. Ensaio humano da equipe, deploy e validação real de Docker/HTTPS continuam pendentes conforme [pendências atuais](pendencias-atuais.md).
+## Ensaio em dois PCs
 
-## Aceite automatizado
+Siga o [roteiro do README](../README.md#demonstração-em-dois-computadores). Acesse os três perfis da equipe antes de começar. Registre o ambiente, o cenário, o que era esperado, o que apareceu em cada tela e a evidência. Se uma etapa falhar, reproduza com os mesmos dados antes de testar a correção.
 
-Os testes implementados cobrem concorrência na última mesa, pedido antes da acomodação, duas rodadas, bloqueio/liberação da conta, abatimento da reserva, pagamento duplicado e disputa digital/presencial. Também cobrem transações, idempotência e persistência após reinício. Testes locais não substituem validação no ambiente publicado.
-
-## Roteiro manual
-
-1. Visitante consulta cardápio; responsável reserva, paga e cancela em cenário separado.
-2. Recepção faz check-in, simula mesa atrasada, acomoda e abre uma única comanda.
-3. Responsável e garçom lançam pedidos; cozinha entrega duas rodadas; garçom confirma a última.
-4. Responsável paga saldo por Pix. Confirmar que o formulário de pagamento desaparece e que a comanda fechada não recebe novas rodadas.
-5. Recepção registra a saída. Salão confirma a limpeza. Recepção verifica que a mesa voltou a **Pronta**.
-6. Em ensaios complementares, verificar fechamento presencial, saída sem consumo e consumo positivo menor que a taxa.
-
-As verificações manuais devem guardar data, perfil, entradas, resultado esperado, resultado observado e evidência. O roteiro não trata como resolvida a regra pendente de consumo abaixo da taxa.
+Para uma rodada extra, teste uma recusa de pagamento, duas rodadas na mesma comanda e uma tentativa de pagar com item pendente. O teste de falhas HTTP deve rodar localmente com uma resposta simulada.
