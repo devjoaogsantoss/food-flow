@@ -1,6 +1,6 @@
 # Preparação de produção
 
-Configuração local preparada em 25/11/2026. Nenhuma conta, VM, DNS, certificado público ou publicação foi criada nesta tarefa. O objetivo é executar em um servidor na nuvem, sem depender do computador pessoal.
+O projeto inclui uma configuração para publicar frontend e API na mesma origem, com SQLite persistente e HTTPS. A publicação estará validada após a execução da jornada no endereço público e um teste de reinício.
 
 ## Hospedagem sem custo
 
@@ -9,6 +9,16 @@ Uma VM elegível ao Oracle Cloud Always Free permite manter Node e SQLite no pr�
 Referências: [FAQ Oracle](https://www.oracle.com/cloud/free/faq/) e [recursos Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm). Hospedagem, disponibilidade e preço devem ser conferidos no console antes de criar recursos. O Render gratuito não preserva SQLite local entre reinícios: [limites oficiais](https://render.com/docs/free).
 
 ## Arquitetura preparada
+
+### Demonstração pública no Render
+
+O `render.yaml` configura um Web Service gratuito com HTTPS, frontend e API na mesma origem. No Dashboard, escolha **New → Blueprint**, selecione o repositório e a branch com o arquivo e confirme o plano **Free**. Depois do primeiro deploy, confira `/api/health` no endereço público.
+
+As três senhas da equipe são geradas pelo Render. Consulte as variáveis `FOOD_FLOW_PASSWORD_RECEPCAO`, `FOOD_FLOW_PASSWORD_GARCOM` e `FOOD_FLOW_PASSWORD_COZINHA` em **Environment** e distribua apenas a senha de cada perfil. O bootstrap recria as contas com essas senhas quando o banco estiver vazio.
+
+Use dados fictícios. O SQLite é temporário no plano gratuito. Reservas e sessões precisam ser refeitas após um reinício, suspensão ou deploy. Abra o link antes da apresentação para aguardar a inicialização e faça o percurso completo com uma reserva nova.
+
+### Instância com disco persistente
 
 - `Dockerfile`: build React separado do processo de produção Node 24.18.0; aplicação executa como usuário `node`.
 - `compose.yaml`: reinício automático, healthcheck e uma instância Node com volume `food_flow_data` montado em `/var/lib/food-flow`.
@@ -40,6 +50,8 @@ Requisitos: Linux com Docker Engine e Compose, disco persistente, acesso adminis
 4. Construir com `docker compose build` e iniciar com `docker compose up -d`.
 5. Consultar `docker compose ps`, logs e `https://SEU_HOST/api/health`. Conferir certificado válido e redirecionamento de HTTP para HTTPS.
 6. Retirar as senhas individualmente do arquivo restrito do volume pelo acesso administrativo. Repetir a jornada com dados fictícios no endereço publicado.
+7. Reiniciar os serviços com `docker compose restart` e confirmar que a reserva continua acessível e que as credenciais da equipe continuam válidas. Verificar também que `/api/testing/reservations` retorna 404 em produção.
+8. Adicionar o endereço público validado ao README. Testar o acesso em janela anônima de outra rede e manter o ensaio local em dois PCs como contingência.
 
 Não executar `docker compose down -v`: isso remove os volumes e pode destruir banco e certificados. A atualização normal é `docker compose up -d --build`.
 

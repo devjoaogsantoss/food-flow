@@ -76,8 +76,8 @@ export const remoteReservations = {
   ...modules.reservations,
   async confirm(body) {
     const result = await idempotent('reservation', body, key => modules.reservations.confirm(body, key));
-    saveGuestSession(result.id, result.session);
     const { session, ...reservation } = result;
+    saveGuestSession(reservation.id, session);
     return reservation;
   },
   getReservation: async code => { await loginGuest(code); return modules.reservations.getReservation(normalize(code)); },

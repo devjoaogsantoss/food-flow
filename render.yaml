@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: food-flow-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:production
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.18.0"
+      - key: FOOD_FLOW_DB
+        value: /tmp/food-flow/food-flow.sqlite
+      - key: FOOD_FLOW_TRUST_PROXY
+        value: "1"
+      - key: FOOD_FLOW_PASSWORD_RECEPCAO
+        generateValue: true
+      - key: FOOD_FLOW_PASSWORD_GARCOM
+        generateValue: true
+      - key: FOOD_FLOW_PASSWORD_COZINHA
+        generateValue: true

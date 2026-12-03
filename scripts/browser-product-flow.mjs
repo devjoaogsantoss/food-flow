@@ -3,13 +3,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export async function runProductFlow({tab,text,fill,click,evaluate,until,api,profile,base,login}) {
-  const button = (page,label) => evaluate(page,`Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()===${JSON.stringify(label)}).click()`);
-  const nav = (page,label) => evaluate(page,`Array.from(document.querySelectorAll('.product-subnav button')).find(button=>button.textContent.trim().startsWith(${JSON.stringify(label)})).click()`);
-  const go = (page,path) => page.call('Page.navigate',{url:base+path});
+  const button = ({page},label) => page.getByRole('button',{name:label,exact:true}).click();
+  const nav = ({page},label) => page.locator('.product-subnav').getByRole('button',{name:label}).click();
+  const go = ({page},path) => page.goto(base+path);
   const shot = async(page,name) => {await mkdir(join(profile,'screenshots'),{recursive:true});const result=await page.call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile(join(profile,'screenshots',name+'.png'),Buffer.from(result.data,'base64'));};
-  const home=await tab('/');await text(home,'Seu encontro começa aqui.');
+  const home=await tab('/');await text(home,'Realizar reserva');await shot(home,'cliente-inicio');
   assert.equal(await evaluate(home,`document.querySelectorAll('input[type=password]').length`),0);
-  const booking=await tab('/cliente/reservar');await text(booking,'Planeje seu próximo encontro.');
+  const booking=await tab('/cliente/reservar');await text(booking,'Data da visita');
   const date=await evaluate(booking,`(()=>{const d=new Date();d.setDate(d.getDate()+7);while([0,1].includes(d.getDay()))d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');})()`);
   await fill(booking,'#visit-date',date);await click(booking,'.reservas form button');await text(booking,'Nome completo');
   await fill(booking,'[name=guestName]','Cliente API Browser');await fill(booking,'[name=whatsapp]','11999998888');await fill(booking,'[name=email]','api-browser@example.test');
@@ -24,7 +24,9 @@ export async function runProductFlow({tab,text,fill,click,evaluate,until,api,pro
   assert.equal(await evaluate(reception,`document.activeElement.getAttribute('data-table-picker')`),code,'foco retorna ao botão');
   await click(reception,`[data-table-picker="${code}"]`);await click(reception,'[data-table-choice="1"]');await button(reception,'Definir mesa e chamar salão');await text(reception,'Mesa definida. Salão avisado para acomodação.');
   assert.equal(await api.transaction(()=>api.db.prepare('SELECT count(*) n FROM commands').get().n),0,'definir mesa não abre comanda');
-  const guest=await tab('/cliente/visita?reserva='+code);await text(guest,'Sua mesa está definida');
+  const guest=await tab('/cliente/visita');await text(guest,'Acessar com código');
+  await fill(guest,'#guest-reservation-code',code);await button(guest,'Acessar visita');
+  await text(guest,'Sua mesa está definida');
   const waiter=await tab('/admin/salao');await login(waiter,'01510041');await text(waiter,'Cliente API Browser');await button(waiter,'Confirmar acomodação');await text(waiter,'Acomodação confirmada. Cliente liberado para pedir.');await text(guest,'Mesa acomodada');
   await go(guest,'/cliente/pedidos?reserva='+code);await text(guest,'Realize seu pedido');
   assert.equal(await evaluate(guest,`Boolean(document.querySelector('[aria-label="Fechamento da comanda"]'))`),false,'pedido sem pagamento');

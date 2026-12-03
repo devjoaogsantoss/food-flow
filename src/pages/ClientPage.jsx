@@ -10,13 +10,11 @@ import { receptionApi } from '../services/receptionApi.js';
 import { ordersApi } from '../services/ordersApi.js';
 import { subscribeState } from '../services/localStore.js';
 import { getCustomerProfile, getCustomerReservations, hasCustomerSession, linkCustomerReservation, logoutCustomer } from '../services/remoteApi.js';
-import { checkoutSummary } from '../lib/billing.js';
-import { money } from '../lib/menu.js';
 import '../styles/orders.css';
 
 export default function ClientPage() {
-  const explicit = new URLSearchParams(window.location.search).get('reserva');
-  const [code, setCode] = useState(() => explicit ?? '');
+  const code = new URLSearchParams(window.location.search).get('reserva') ?? '';
+  const [lookupCode, setLookupCode] = useState(code);
   const [reservation, setReservation] = useState(null);
   const [command, setCommand] = useState(null);
   const [account, setAccount] = useState(null);
@@ -27,7 +25,7 @@ export default function ClientPage() {
   const gate = useRef(false);
   const path = window.location.pathname.split('/').at(-1);
   const view = ['pedidos', 'acompanhar', 'conta'].includes(path) ? path : 'visita';
-  const titles = { visita: 'Meu Perfil', pedidos: 'Realize seu pedido', acompanhar: 'Acompanhe seus pedidos', conta: 'Minha conta' };
+  const titles = { visita: 'Minha visita', pedidos: 'Realize seu pedido', acompanhar: 'Acompanhe seus pedidos', conta: 'Minha conta' };
   const load = useCallback(async () => {
     if (!code.trim()) return;
     try {
@@ -51,7 +49,6 @@ export default function ClientPage() {
     catch (failure) { setError(failure.message); return false; }
     finally { gate.current = false; setBusy(false); }
   }
-  const bill = command ? checkoutSummary(command) : null;
   const link = destination => clientLink(destination, reservation?.id ?? code);
   async function signInComplete() { await loadAccount(); setError(''); }
   async function signOut() {
@@ -60,13 +57,13 @@ export default function ClientPage() {
   }
   async function linkExistingReservation(event) {
     event.preventDefault(); setBusy(true); setError(''); setFeedback('');
-    try { await linkCustomerReservation(code.trim()); setCode(''); await loadAccount(); setFeedback('Reserva vinculada ao seu histórico.'); }
+    try { await linkCustomerReservation(lookupCode.trim()); setLookupCode(''); await loadAccount(); setFeedback('Reserva vinculada ao seu histórico.'); }
     catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
   function lookupByCode(event) {
     event.preventDefault();
-    if (code.trim()) window.location.assign(clientLink('visita', code.trim()));
+    if (lookupCode.trim()) window.location.assign(clientLink('visita', lookupCode.trim()));
   }
   return <ProductShell title={titles[view]} description={view === 'visita' ? 'Reserva, pedidos e comanda em um só lugar.' : undefined} code={reservation?.id ?? code} active="perfil">
     {!reservation && view === 'visita' && <>
@@ -75,21 +72,20 @@ export default function ClientPage() {
         <h3>Minhas reservas</h3>
         {!history.length ? <p>Ainda não há reservas vinculadas a esta conta.</p> : <div className="client-reservation-history">{history.map(item => <article className="client-history-card" key={item.id}><div><strong>{item.date.split('-').reverse().join('/')} · {item.service}</strong><span>{item.guestName} · {item.partySize} pessoas · {item.status}</span></div><a className="product-button secondary" href={clientLink('visita', item.id)}>Ver visita</a></article>)}</div>}
         <a className="product-button" href="/cliente/reservar">Realizar nova reserva</a>
-        <details className="client-link-reservation"><summary>Vincular uma reserva existente</summary><p>Informe o código da reserva para incluir essa experiência no histórico da conta.</p><form onSubmit={linkExistingReservation}><label htmlFor="link-reservation-code">Código da reserva</label><input id="link-reservation-code" value={code} onChange={event => setCode(event.target.value)} placeholder="FF-…" required/><button className="product-button" disabled={busy}>{busy ? 'Vinculando…' : 'Vincular ao histórico'}</button></form></details>
-      </section> : <CustomerAccess onAuthenticated={signInComplete} error={error} setError={setError}/>}
-      {!account && <section className="product-surface product-code-lookup"><h2>Acessar com código</h2><p>Use o código recebido na confirmação. Não é necessário criar uma conta.</p><form onSubmit={lookupByCode}><label htmlFor="guest-reservation-code">Código da reserva</label><input id="guest-reservation-code" value={code} onChange={event => setCode(event.target.value)} placeholder="FF-…" required/><button className="product-button">Acessar visita</button></form></section>}
+        <details className="client-link-reservation"><summary>Vincular uma reserva existente</summary><p>Informe o código da reserva para incluir essa experiência no histórico da conta.</p><form onSubmit={linkExistingReservation}><label htmlFor="link-reservation-code">Código da reserva</label><input id="link-reservation-code" value={lookupCode} onChange={event => setLookupCode(event.target.value)} placeholder="FF-…" required/><button className="product-button" disabled={busy}>{busy ? 'Vinculando…' : 'Vincular ao histórico'}</button></form></details>
+      </section> : null}
+      {!account && <section className="product-surface product-code-lookup"><h2>Acessar com código</h2><p>Use o código recebido na confirmação.</p><form onSubmit={lookupByCode}><label htmlFor="guest-reservation-code">Código da reserva</label><input id="guest-reservation-code" value={lookupCode} onChange={event => setLookupCode(event.target.value)} placeholder="FF-…" required/><button className="product-button">Acessar visita</button></form></section>}
+      {!account && <details className="visit-access-details"><summary>Entrar ou criar conta para ver o histórico</summary><CustomerAccess onAuthenticated={signInComplete} error={error} setError={setError}/></details>}
     </>}
     {error && <p className="product-alert" role="alert">{error}</p>}{feedback && <p className="product-notice" role="status">{feedback}</p>}
     {reservation && <>
       <nav className="product-subnav" aria-label="Sua visita">{[['visita','Minha visita'],['pedidos','Fazer pedido'],['acompanhar','Acompanhar'],['conta','Minha conta']].map(([key,label]) => <a key={key} href={link(key)} aria-current={view === key ? 'page' : undefined}>{label}</a>)}</nav>
       {view === 'visita' && <>
         <section className="product-surface"><div className="product-section-head"><div><span className="product-badge">{reservation.title}</span><h2>Olá, {reservation.guestName}</h2></div><span>{reservation.table ? `Mesa ${reservation.table.number}` : reservation.assignedTableId ? `Mesa ${reservation.assignedTableId} definida` : 'Esperamos por você'}</span></div><p>{reservation.date.split('-').reverse().join('/')} · {reservation.service} · {reservation.partySize} pessoas</p><p>{reservation.message}</p><ExperienceTimeline reservation={reservation} command={command} /></section>
-        <div className="product-card-grid">
-          <section className="product-surface"><h2>Peça à mesa</h2><p>{reservation.canOrder ? 'Monte a próxima rodada pelo cardápio.' : 'O pedido libera após o garçom confirmar a acomodação.'}</p>{reservation.canOrder ? <a className="product-button" href={link('pedidos')}>Montar pedido</a> : <a className="product-button secondary" href="/cliente/cardapio">Ver cardápio</a>}</section>
-          <section className="product-surface"><h2>Pedidos da mesa</h2><p>{command?.rounds.length ? `${command.rounds.length} rodada(s) enviada(s).` : 'As rodadas aparecerão aqui após o envio.'}</p><a className="product-button secondary" href={link('acompanhar')}>Ver preparo</a></section>
-          <section className="product-surface"><h2>Pagamento</h2><p>{command?.status === 'fechada' ? 'Procure a recepção para registrar a saída.' : bill ? `Saldo atual: ${money(bill.dueCents)}. O crédito está no resumo da conta.` : 'O consumo será reunido na comanda após a acomodação.'}</p><a className="product-button secondary" href={link('conta')}>Abrir comanda</a></section>
+        <div className="product-actions">
+          {reservation.canOrder && <a className="product-button" href={link('pedidos')}>Montar pedido</a>}
+          {reservation.canOrder && command && <button className="product-button secondary" disabled={busy} onClick={() => run(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button>}
         </div>
-        {reservation.canOrder && <section className="product-help"><div><h2>Prefere atendimento à mesa?</h2><p>O garçom pode ajudar com o pedido ou com sua conta.</p></div><button className="product-button secondary" disabled={busy} onClick={() => run(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button></section>}
         <details className="visit-access-details"><summary>Dados e acesso da reserva</summary><p>Código: {reservation.id}</p><p>Guarde-o para abrir esta visita sem uma conta.</p><a href={link('reservar')}>Gerenciar ou fazer outra reserva</a></details>
       </>}
       {view === 'pedidos' && <section className="product-surface">{reservation.canOrder && command ? <OrderComposer key={command.id} onSend={async (items, options) => {
