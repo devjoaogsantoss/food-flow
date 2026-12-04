@@ -19,4 +19,8 @@ if (!['0', '1'].includes(process.env.FOOD_FLOW_TRUST_PROXY ?? '0')) {
 // Inicialização idempotente no runtime, quando o volume já está montado.
 // Senhas aleatórias ficam somente no arquivo restrito do volume persistente.
 await import('./setup.js');
+if (process.env.FOOD_FLOW_PRESENTATION_SEED === '1') {
+  const { seedPresentation } = await import('./presentation-seed.js');
+  await seedPresentation(process.env.FOOD_FLOW_DB);
+}
 await import('./index.js');
