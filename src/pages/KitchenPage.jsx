@@ -12,11 +12,11 @@ function Kitchen(){
   const [busy,setBusy]=useState(null);
   const [filter,setFilter]=useState('todas');
   const gate=useRef(false);
-  const load=useCallback(async()=>{try{setCommands(await ordersApi.getCommands());setError('');}catch(failure){setError(failure.message);}},[]);
-  useEffect(()=>{load();return subscribeState(load);},[load]);
+  const refreshKitchenOrders=useCallback(async()=>{try{setCommands(await ordersApi.getCommands());setError('');}catch(failure){setError(failure.message);}},[]);
+  useEffect(()=>{refreshKitchenOrders();return subscribeState(refreshKitchenOrders);},[refreshKitchenOrders]);
   async function update(command,round,started){
     if(gate.current)return;gate.current=true;setBusy(round.id);
-    try{await (started ? ordersApi.markRoundReady(command.id,round.id) : ordersApi.markRoundStarted(command.id,round.id));await load();}
+    try{await (started ? ordersApi.markRoundReady(command.id,round.id) : ordersApi.markRoundStarted(command.id,round.id));await refreshKitchenOrders();}
     catch(failure){setError(failure.message);}finally{gate.current=false;setBusy(null);}
   }
   const pending=commands.filter(command=>command.status==='aberta').flatMap(command=>command.rounds.filter(round=>round.status!=='entregue').map(round=>({command,round}))).sort((a,b)=>new Date(a.round.createdAt)-new Date(b.round.createdAt));

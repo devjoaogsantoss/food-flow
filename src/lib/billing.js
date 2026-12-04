@@ -40,6 +40,8 @@ export function checkoutSummary(command) {
   const manualRequired = hasConsumption && balanceCents < 0;
   const hasPendingItems = (command.rounds ?? []).some(round =>
     round.items?.some(item => item.status !== 'entregue'));
+  // O fechamento só é liberado com a comanda aberta, a entrega confirmada
+  // e a situação do estacionamento definida.
   const blocked = command.status !== 'aberta' || bill.hasPendingRounds || hasPendingItems || bill.parkingPending;
   return {
     ...bill, creditCents, balanceCents, hasConsumption, manualRequired,

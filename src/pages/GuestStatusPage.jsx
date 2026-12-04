@@ -17,7 +17,7 @@ export default function GuestStatusPage() {
   const [error, setError] = useState('');
   const [command, setCommand] = useState(null);
 
-  const load = useCallback(async (value) => {
+  const fetchReservationStatus = useCallback(async (value) => {
     if (!value.trim()) return;
     try {
       const result = await receptionApi.getGuestStatus(value);
@@ -32,20 +32,20 @@ export default function GuestStatusPage() {
     }
   }, []);
 
-  useEffect(() => { if (initialCode) load(initialCode); }, [initialCode, load]);
+  useEffect(() => { if (initialCode) fetchReservationStatus(initialCode); }, [initialCode, fetchReservationStatus]);
 
   // Quando a recepção muda a reserva em outra aba, atualizamos esta página.
   useEffect(() => {
     return subscribeState(() => {
-      if (searched) load(searched);
+      if (searched) fetchReservationStatus(searched);
     });
-  }, [load, searched]);
+  }, [fetchReservationStatus, searched]);
 
   async function handleSubmit(event) {
     event.preventDefault();
     try {
       if (remoteEnabled) await loginGuest(code);
-      setSearched(code); await load(code);
+      setSearched(code); await fetchReservationStatus(code);
     } catch (failure) { setError(failure.message); setStatus(null); }
   }
 

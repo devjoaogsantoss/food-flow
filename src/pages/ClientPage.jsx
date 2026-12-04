@@ -26,7 +26,7 @@ export default function ClientPage() {
   const path = window.location.pathname.split('/').at(-1);
   const view = ['pedidos', 'acompanhar', 'conta'].includes(path) ? path : 'visita';
   const titles = { visita: 'Minha visita', pedidos: 'Realize seu pedido', acompanhar: 'Acompanhe seus pedidos', conta: 'Minha conta' };
-  const load = useCallback(async () => {
+  const refreshClientVisit = useCallback(async () => {
     if (!code.trim()) return;
     try {
       const guest = await receptionApi.getGuestStatus(code.trim().toUpperCase());
@@ -40,12 +40,12 @@ export default function ClientPage() {
     const [profile, reservations] = await Promise.all([getCustomerProfile(), getCustomerReservations()]);
     setAccount(profile); setHistory(reservations);
   }, []);
-  useEffect(() => { load(); return subscribeState(load); }, [load]);
+  useEffect(() => { refreshClientVisit(); return subscribeState(refreshClientVisit); }, [refreshClientVisit]);
   useEffect(() => { loadAccount().catch(failure => setError(failure.message)); }, [loadAccount]);
-  async function run(action, message) {
+  async function executeClientAction(action, message) {
     if (gate.current) return false;
     gate.current = true; setBusy(true); setError('');
-    try { await action(); await load(); setFeedback(message); return true; }
+    try { await action(); await refreshClientVisit(); setFeedback(message); return true; }
     catch (failure) { setError(failure.message); return false; }
     finally { gate.current = false; setBusy(false); }
   }
@@ -84,20 +84,20 @@ export default function ClientPage() {
         <section className="product-surface"><div className="product-section-head"><div><span className="product-badge">{reservation.title}</span><h2>Olá, {reservation.guestName}</h2></div><span>{reservation.table ? `Mesa ${reservation.table.number}` : reservation.assignedTableId ? `Mesa ${reservation.assignedTableId} definida` : 'Esperamos por você'}</span></div><p>{reservation.date.split('-').reverse().join('/')} · {reservation.service} · {reservation.partySize} pessoas</p><p>{reservation.message}</p><ExperienceTimeline reservation={reservation} command={command} /></section>
         <div className="product-actions">
           {reservation.canOrder && <a className="product-button" href={link('pedidos')}>Montar pedido</a>}
-          {reservation.canOrder && command && <button className="product-button secondary" disabled={busy} onClick={() => run(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button>}
+          {reservation.canOrder && command && <button className="product-button secondary" disabled={busy} onClick={() => executeClientAction(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button>}
         </div>
         <details className="visit-access-details"><summary>Dados e acesso da reserva</summary><p>Código: {reservation.id}</p><p>Guarde-o para abrir esta visita sem uma conta.</p><a href={link('reservar')}>Gerenciar ou fazer outra reserva</a></details>
       </>}
       {view === 'pedidos' && <section className="product-surface">{reservation.canOrder && command ? <OrderComposer key={command.id} onSend={async (items, options) => {
-        const sent = await run(() => ordersApi.createOrder(command.id, items, 'cliente', options), 'Pedido enviado.');
+        const sent = await executeClientAction(() => ordersApi.createOrder(command.id, items, 'cliente', options), 'Pedido enviado.');
         if (sent) window.location.assign(link('acompanhar'));
         return sent;
       }} loading={busy} maxPeople={reservation.partySize} isWaiter={false} /> : <><h2>Pedidos indisponíveis nesta etapa</h2><p>{reservation.message}</p><a className="product-button secondary" href={link('visita')}>Voltar à minha visita</a></>}</section>}
-      {view === 'acompanhar' && <section className="product-surface"><p className="product-caption">As atualizações da cozinha e do garçom aparecem automaticamente.</p><OrderRounds command={command} isWaiter={false} />{reservation.canOrder && <button className="product-button secondary" disabled={busy} onClick={() => run(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button>}</section>}
+      {view === 'acompanhar' && <section className="product-surface"><p className="product-caption">As atualizações da cozinha e do garçom aparecem automaticamente.</p><OrderRounds command={command} isWaiter={false} />{reservation.canOrder && <button className="product-button secondary" disabled={busy} onClick={() => executeClientAction(() => ordersApi.callWaiter(command.id), 'Garçom chamado. Aguarde o atendimento.')}>Chamar garçom</button>}</section>}
       {view === 'conta' && <section className="product-surface">{command ? <>
         {command.status === 'fechada' && <p className="product-notice" role="status">{reservation.status === 'encerrada' ? 'Visita encerrada. Obrigado pela visita!' : 'Próximo passo: procure a recepção para registrar a saída.'}</p>}
-        <OrderBill command={command} /><CheckoutControls key={command.id} command={command} profile="cliente" onClosed={load} />
-        {command.status === 'aberta' && <button className="product-button secondary" disabled={busy} onClick={() => run(() => ordersApi.callWaiter(command.id, 'fechamento_presencial'), 'Ajuda com pagamento solicitada. Aguarde o garçom.')}>Pedir ajuda com pagamento</button>}
+        <OrderBill command={command} /><CheckoutControls key={command.id} command={command} profile="cliente" onClosed={refreshClientVisit} />
+        {command.status === 'aberta' && <button className="product-button secondary" disabled={busy} onClick={() => executeClientAction(() => ordersApi.callWaiter(command.id, 'fechamento_presencial'), 'Ajuda com pagamento solicitada. Aguarde o garçom.')}>Pedir ajuda com pagamento</button>}
       </> : <><h2>Reserva confirmada</h2><p>O pagamento simulado da reserva já foi aprovado. Consumo, estacionamento e crédito aparecerão após a abertura da comanda.</p></>}</section>}
     </>}
   </ProductShell>;

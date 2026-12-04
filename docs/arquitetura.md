@@ -22,6 +22,21 @@ flowchart LR
 
 A interface apresenta o resumo da conta. As funções de cálculo recebem a comanda e devolvem valores, o que permite testar o resultado sem renderizar a interface. A API valida a autorização e grava a liquidação.
 
+## Guia para localizar um trecho na apresentação
+
+| Se o trecho estiver em… | O que ele faz no projeto |
+|---|---|
+| `src/pages/` | Reúne a interface e as ações de uma tela inteira, como recepção ou cozinha. |
+| `src/components/` | Renderiza partes de uma tela, como formulário de login, itens do pedido e resumo da conta. |
+| `src/lib/` | Guarda cálculos, validações e constantes que podem ser usados sem renderizar uma tela. |
+| `src/services/` | Implementa operações de reserva, recepção, pedidos e pagamento. Também contém os adaptadores que conectam a interface à API. |
+| `src/styles/` ou `public/` | Define a aparência ou fornece arquivos estáticos, como as fotos do cardápio. |
+| `server/` | Inicia o Express, registra as rotas, valida sessões e grava no SQLite. `presentation-seed.js` prepara as duas mesas de ensaio. |
+| `scripts/` ou `tests/` | Executa verificações e cenários auxiliares. Os comandos de entrada estão em `package.json`. |
+| `.github/workflows/` ou `render.yaml` | Configura as verificações do GitHub e o serviço de demonstração no Render. |
+
+Para explicar uma linha sorteada, localize primeiro a função ou componente que a contém. Em seguida, diga de onde vem o dado, o que acontece naquela linha e qual parte do sistema recebe o resultado. Por exemplo, `checkoutSummary` em `src/lib/billing.js` recebe uma comanda, calcula o saldo após o crédito da reserva e indica se o pagamento pode ser liberado. A gravação do pagamento acontece no serviço de checkout.
+
 ## Persistência e sincronização
 
 O SQLite mantém um snapshot JSON versionado e projeções relacionais de reservas, mesas, comandas, rodadas, itens e liquidações. As gravações coordenam snapshot e projeções na mesma transação. A aplicação usa WAL, chaves estrangeiras e `BEGIN IMMEDIATE`. Restrições no banco protegem capacidade, comanda única, aplicação do crédito e liquidação. A estratégia atende uma instância com disco local. Uma implantação com múltiplos servidores exigiria rever o armazenamento.
