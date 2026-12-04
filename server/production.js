@@ -16,6 +16,15 @@ if (!/^\d+$/.test(process.env.PORT) || Number(process.env.PORT) > 65535) {
 if (!['0', '1'].includes(process.env.FOOD_FLOW_TRUST_PROXY ?? '0')) {
   throw new Error('FOOD_FLOW_TRUST_PROXY precisa ser 0 (direto) ou 1 (um proxy confiável).');
 }
+if (process.env.FOOD_FLOW_PUBLIC_DEMO === '1') {
+  const { demoStaff } = await import('./demo-staff.js');
+  // Contas públicas e dados de apresentação ficam em um banco separado.
+  process.env.FOOD_FLOW_DB += '.presentation';
+  for (const { role, password } of demoStaff) {
+    process.env[`FOOD_FLOW_PASSWORD_${role.toUpperCase()}`] = password;
+  }
+}
+
 // Inicialização idempotente no runtime, quando o volume já está montado.
 // Senhas aleatórias ficam somente no arquivo restrito do volume persistente.
 await import('./setup.js');

@@ -8,15 +8,15 @@ O setup local cria as contas e salva as senhas iniciais em `data/initial-access.
 
 ## Demonstração no Render
 
-A [demonstração pública](https://food-flow-demo.onrender.com/) usa o [Blueprint](../render.yaml) da branch de apresentação. O Web Service Free executa Node 24.18, serve o build e a API por HTTPS e usa SQLite em `/tmp/food-flow`.
+A [demonstração pública](https://food-flow-demo.onrender.com/) usa o [Blueprint](../render.yaml) da `main`. O Web Service Free serve o build e a API por HTTPS e usa um SQLite exclusivo da apresentação em `/tmp/food-flow`.
 
-No painel, use **New → Blueprint**, selecione o repositório e a branch com `render.yaml`, confirme o plano Free e valide `/api/health` no endereço gerado. As senhas da equipe ficam em **food-flow-demo → Environment**.
+No painel, sincronize o Blueprint com a `main` e valide `/api/health` no endereço gerado. `FOOD_FLOW_PUBLIC_DEMO=1` habilita as credenciais fictícias nas telas de login. `FOOD_FLOW_PRESENTATION_SEED=1` carrega as reservas e os pedidos da apresentação na inicialização. Use esse ambiente apenas com dados fictícios.
 
-| Área | Matrícula | Variável no Render |
+| Área | Matrícula | Tela de login |
 |---|---|---|
-| Recepção | `15152018` | `FOOD_FLOW_PASSWORD_RECEPCAO` |
-| Salão | `01510041` | `FOOD_FLOW_PASSWORD_GARCOM` |
-| Cozinha | `00589510` | `FOOD_FLOW_PASSWORD_COZINHA` |
+| Recepção | `15152018` | `/admin/recepcao` |
+| Salão | `01510041` | `/admin/salao` |
+| Cozinha | `00589510` | `/admin/cozinha` |
 
 O plano gratuito suspende o serviço após 15 minutos sem tráfego. O disco temporário perde reservas e sessões após suspensão, reinício ou novo deploy. O bootstrap recupera as contas da equipe usando as mesmas variáveis. Abra o link antes da apresentação e crie a reserva no ensaio. [Limites do Render Free](https://render.com/docs/free)
 

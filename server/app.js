@@ -123,6 +123,11 @@ export function createApp({ filename = process.env.FOOD_FLOW_DB ?? 'data/food-fl
   });
   // O código UUID completo funciona como credencial da reserva; a equipe mantém senha.
   authRoute('guest', req => { const id = String(req.body.code ?? '').trim().toUpperCase(); const exists = /^FF-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/.test(id) && !!db.prepare('SELECT id FROM reservations WHERE id=?').get(id); return { id, codeExists: exists, role: 'cliente' }; });
+  route('get', '/auth/demo-staff', async () => {
+    if (process.env.FOOD_FLOW_PUBLIC_DEMO !== '1') return [];
+    const { demoStaff } = await import('./demo-staff.js');
+    return demoStaff;
+  });
   route('get', '/health', () => ({ status: 'ok', database: db.prepare('SELECT version FROM migrations ORDER BY version DESC LIMIT 1').get().version }));
   route('get', '/auth/session', req => { roles(req, 'cliente','cliente_conta','recepcao','garcom','cozinha'); return req.actor; });
   route('post', '/auth/logout', req => { const token = req.headers.authorization?.slice(7); if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(digest(token)); return { ok: true }; });

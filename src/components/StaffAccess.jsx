@@ -11,6 +11,12 @@ export default function StaffAccess({ requiredRole, children }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(remoteEnabled && Boolean(staff));
+  const [demoStaff, setDemoStaff] = useState([]);
+  useEffect(() => {
+    if (!remoteEnabled) return;
+    request('GET', '/auth/demo-staff').then(setDemoStaff).catch(() => {});
+  }, []);
+  const demoLogins = demoStaff.filter(({ role }) => !requiredRole || role === requiredRole);
   useEffect(() => {
     if (!remoteEnabled || !staff) return;
     let active = true;
@@ -62,6 +68,21 @@ export default function StaffAccess({ requiredRole, children }) {
       </a>
       <h1>Acesso por matrícula</h1>
       <p>Use suas credenciais para entrar.</p>
+      {demoLogins.length > 0 && (
+        <section aria-label="Credenciais de demonstração">
+          {demoLogins.map(({ registration: id, password: demoPassword }) => (
+            <p key={id}>
+              <strong>{staffMembers[id].label}</strong><br />
+              Matrícula <code>{id}</code> · Senha <code>{demoPassword}</code>{' '}
+              <button type="button" onClick={() => {
+                setRegistration(id);
+                setPassword(demoPassword);
+                setError('');
+              }}>Preencher</button>
+            </p>
+          ))}
+        </section>
+      )}
       {staff && (
         <p role="alert">
           Sua matrícula é de {staff.label}.{' '}
@@ -110,9 +131,9 @@ export default function StaffAccess({ requiredRole, children }) {
         <button className="menu-action" disabled={busy}>{busy ? 'Entrando…' : 'Entrar na minha área'}</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      <p className="menu-description">
+      {demoLogins.length === 0 && <p className="menu-description">
         {remoteEnabled ? 'Precisa de acesso? Solicite as credenciais ao responsável pelo sistema.' : 'Demonstração local, sem autenticação do servidor.'}
-      </p>
+      </p>}
       {!remoteEnabled && <details>
         <summary>Matrículas para testar</summary>
         <ul>
