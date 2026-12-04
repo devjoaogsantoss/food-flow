@@ -16,6 +16,11 @@ if (!/^\d+$/.test(process.env.PORT) || Number(process.env.PORT) > 65535) {
 if (!['0', '1'].includes(process.env.FOOD_FLOW_TRUST_PROXY ?? '0')) {
   throw new Error('FOOD_FLOW_TRUST_PROXY precisa ser 0 (direto) ou 1 (um proxy confiável).');
 }
+if (process.env.RENDER === 'true' && process.env.RENDER_EXTERNAL_HOSTNAME === 'food-flow-demo.onrender.com') {
+  process.env.FOOD_FLOW_PUBLIC_DEMO ??= '1';
+  process.env.FOOD_FLOW_PRESENTATION_SEED ??= process.env.FOOD_FLOW_PUBLIC_DEMO;
+}
+
 if (process.env.FOOD_FLOW_PUBLIC_DEMO === '1') {
   const { demoStaff } = await import('./demo-staff.js');
   // Contas públicas e dados de apresentação ficam em um banco separado.
